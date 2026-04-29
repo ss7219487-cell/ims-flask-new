@@ -1,0 +1,137 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Products{% endblock %}
+{% block page_title %}Products{% endblock %}
+{% block page_sub %}Manage your full product inventory{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center gap-3 mb-5">
+  <form method="GET" class="flex items-center gap-2 flex-1 min-w-64">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by name or category…" class="flex-1">
+    <button type="submit" class="btn-primary">🔍 Search</button>
+    {% if q %}<a href="{{ url_for('products') }}" class="btn-secondary">✕ Clear</a>{% endif %}
+  </form>
+  <button onclick="openModal()" class="btn-primary"><i class="fa fa-plus mr-1"></i> Add Product</button>
+</div>
+
+<div class="card overflow-x-auto">
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th><th>Name</th><th>Category</th><th>Supplier</th>
+        <th>Price</th><th>Qty</th><th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in products %}
+      <tr>
+        <td class="font-mono text-indigo-600 font-bold">#{{ p.pid }}</td>
+        <td class="font-semibold">{{ p.name }}</td>
+        <td><span class="badge badge-blue">{{ p.Category or '—' }}</span></td>
+        <td class="text-gray-500">{{ p.Supplier or '—' }}</td>
+        <td class="font-bold">₹{{ p.price }}</td>
+        <td>
+          <span class="font-bold {% if p.qty|int < 5 %}text-red-500{% elif p.qty|int < 20 %}text-amber-500{% else %}text-green-600{% endif %}">
+            {{ p.qty }}
+          </span>
+        </td>
+        <td>
+          <span class="badge {% if p.status=='Active' %}badge-green{% else %}badge-red{% endif %}">
+            {{ p.status }}
+          </span>
+        </td>
+        <td>
+          <div class="flex gap-2">
+            <button onclick='editProduct({{ p | tojson }})' class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold"><i class="fa fa-edit"></i></button>
+            <form method="POST" action="{{ url_for('product_delete', pid=p.pid) }}" onsubmit="return confirm('Delete {{ p.name }}?')">
+              <button type="submit" class="text-red-500 hover:text-red-700 text-sm font-semibold"><i class="fa fa-trash"></i></button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-gray-400 py-10">No products found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Modal -->
+<div id="modal" class="modal-overlay hidden" onclick="if(event.target===this)closeModal()">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between mb-5">
+      <h2 id="modal-title" class="text-lg font-bold text-gray-800">Add Product</h2>
+      <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('product_save') }}">
+      <input type="hidden" name="pid" id="f-pid">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="col-span-2">
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Product Name *</label>
+          <input type="text" name="name" id="f-name" required>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Category</label>
+          <select name="category" id="f-category">
+            <option value="">-- Select --</option>
+            {% for c in categories %}
+            <option>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Supplier</label>
+          <select name="supplier" id="f-supplier">
+            <option value="">-- Select --</option>
+            {% for s in suppliers %}
+            <option>{{ s }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Price (₹) *</label>
+          <input type="number" name="price" id="f-price" step="0.01" min="0" required>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Quantity *</label>
+          <input type="number" name="qty" id="f-qty" min="0" required>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-gray-600 mb-1">Status</label>
+          <select name="status" id="f-status">
+            <option>Active</option><option>Inactive</option>
+          </select>
+        </div>
+      </div>
+      <div class="flex gap-3 mt-6 justify-end">
+        <button type="button" onclick="closeModal()" class="btn-secondary">Cancel</button>
+        <button type="submit" class="btn-primary"><i class="fa fa-save mr-1"></i> Save Product</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openModal(){ document.getElementById('modal').classList.remove('hidden'); }
+  function closeModal(){
+    document.getElementById('modal').classList.add('hidden');
+    ['pid','name','price','qty'].forEach(f=>document.getElementById('f-'+f).value='');
+    document.getElementById('f-category').value='';
+    document.getElementById('f-supplier').value='';
+    document.getElementById('f-status').value='Active';
+    document.getElementById('modal-title').textContent='Add Product';
+  }
+  function editProduct(p){
+    document.getElementById('f-pid').value=p.pid;
+    document.getElementById('f-name').value=p.name||'';
+    document.getElementById('f-price').value=p.price||'';
+    document.getElementById('f-qty').value=p.qty||'';
+    document.getElementById('f-category').value=p.Category||'';
+    document.getElementById('f-supplier').value=p.Supplier||'';
+    document.getElementById('f-status').value=p.status||'Active';
+    document.getElementById('modal-title').textContent='Edit Product';
+    openModal();
+  }
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Sales & Orders{% endblock %}
+{% block page_title %}Sales & Orders{% endblock %}
+{% block page_sub %}Track and manage all customer orders{% endblock %}
+
+{% block content %}
+<div class="flex flex-wrap items-center gap-3 mb-5">
+  <form method="GET" class="flex items-center gap-2 flex-1 min-w-64">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search by customer name or email…" class="flex-1">
+    <select name="status" class="w-40">
+      <option value="" {% if not status %}selected{% endif %}>All Statuses</option>
+      {% for s in ['Pending','Processing','Shipped','Delivered','Cancelled'] %}
+      <option {% if status==s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn-primary">🔍 Filter</button>
+    {% if q or status %}<a href="{{ url_for('sales') }}" class="btn-secondary">✕ Clear</a>{% endif %}
+  </form>
+</div>
+
+<div class="card overflow-x-auto">
+  <table>
+    <thead>
+      <tr>
+        <th>Order ID</th><th>Customer</th><th>Email</th><th>Phone</th>
+        <th>Total</th><th>Status</th><th>Date</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td class="font-mono text-indigo-600 font-bold">#{{ o.order_id }}</td>
+        <td class="font-semibold">{{ o.name }}</td>
+        <td class="text-gray-500">{{ o.email }}</td>
+        <td class="text-gray-500">{{ o.phone or '—' }}</td>
+        <td class="font-bold">₹{{ o.total }}</td>
+        <td>
+          {% set badge = {'Pending':'badge-yellow','Processing':'badge-blue','Shipped':'badge-blue',
+                          'Delivered':'badge-green','Cancelled':'badge-red'} %}
+          <span class="badge {{ badge.get(o.status,'badge-gray') }}">{{ o.status }}</span>
+        </td>
+        <td class="text-gray-500 text-xs">{{ o.order_date[:16] if o.order_date else '' }}</td>
+        <td>
+          <div class="flex items-center gap-2">
+            <button onclick="viewOrder({{ o.order_id }})" class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold" title="View items">
+              <i class="fa fa-eye"></i>
+            </button>
+            <form method="POST" action="{{ url_for('update_order_status', oid=o.order_id) }}" class="flex gap-1">
+              <select name="status" class="text-xs px-2 py-1 rounded border" style="width:auto;font-size:.7rem">
+                {% for s in ['Pending','Processing','Shipped','Delivered','Cancelled'] %}
+                <option {% if o.status==s %}selected{% endif %}>{{ s }}</option>
+                {% endfor %}
+              </select>
+              <button type="submit" class="text-green-600 hover:text-green-800 text-sm" title="Update">
+                <i class="fa fa-check-circle"></i>
+              </button>
+            </form>
+          </div>
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-gray-400 py-10">No orders found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<!-- Order detail modal -->
+<div id="order-modal" class="modal-overlay hidden" onclick="if(event.target===this)closeOrderModal()">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold text-gray-800" id="order-modal-title">Order Details</h2>
+      <button onclick="closeOrderModal()" class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+    </div>
+    <div id="order-modal-body" class="text-sm text-gray-700">Loading…</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function closeOrderModal(){ document.getElementById('order-modal').classList.add('hidden'); }
+  function viewOrder(oid){
+    document.getElementById('order-modal').classList.remove('hidden');
+    document.getElementById('order-modal-body').innerHTML = '<p class="text-gray-400 text-center py-8">Loading…</p>';
+    fetch('/admin/sales/order/'+oid)
+      .then(r=>r.json()).then(data=>{
+        const o = data.order;
+        const items = data.items;
+        let html = `
+          <div class="grid grid-cols-2 gap-3 mb-4 text-xs">
+            <div><span class="text-gray-500">Customer:</span> <strong>${o.cname}</strong></div>
+            <div><span class="text-gray-500">Email:</span> ${o.email}</div>
+            <div><span class="text-gray-500">Phone:</span> ${o.delivery_phone||o.phone||'—'}</div>
+            <div><span class="text-gray-500">Date:</span> ${(o.order_date||'').slice(0,16)}</div>
+            <div><span class="text-gray-500">Status:</span> <strong>${o.status}</strong></div>
+            <div><span class="text-gray-500">Total:</span> <strong class="text-indigo-600">₹${o.total_amount.toFixed(2)}</strong></div>
+            <div class="col-span-2"><span class="text-gray-500">Delivery Address:</span> ${o.delivery_address||'—'}</div>
+            <div><span class="text-gray-500">Payment Method:</span> <strong>${o.payment_method||'—'}</strong></div>
+          </div>
+          <table class="w-full text-xs mb-2">
+            <thead class="bg-gray-50">
+              <tr><th class="text-left p-2">Product</th><th class="text-right p-2">Price</th><th class="text-right p-2">Qty</th><th class="text-right p-2">Subtotal</th></tr>
+            </thead><tbody>`;
+        items.forEach(i=>{
+          html += `<tr class="border-t"><td class="p-2">${i.product_name}</td><td class="p-2 text-right">₹${i.price}</td><td class="p-2 text-right">${i.qty}</td><td class="p-2 text-right font-bold">₹${(i.price*i.qty).toFixed(2)}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+        document.getElementById('order-modal-body').innerHTML = html;
+        document.getElementById('order-modal-title').textContent = 'Order #'+oid;
+      });
+  }
+</script>
+{% endblock %}

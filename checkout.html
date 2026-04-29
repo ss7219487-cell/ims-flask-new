@@ -1,0 +1,157 @@
+{% extends "customer/base_customer.html" %}
+{% block title %}Checkout{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <h2 class="text-xl font-bold text-gray-800">🛒 Checkout</h2>
+  <p class="text-sm text-gray-500 mt-1">Fill in your delivery details to place your order</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+  <!-- ── Checkout Form ──────────────────────────────────────────────────── -->
+  <div class="lg:col-span-2">
+    <div class="card p-6">
+      <h3 class="font-bold text-gray-800 mb-5 flex items-center gap-2">
+        <span class="w-7 h-7 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-sm font-bold">1</span>
+        Delivery Information
+      </h3>
+
+      <form method="POST" action="{{ url_for('checkout') }}" id="checkout-form">
+
+        <!-- Full Name -->
+        <div class="mb-4">
+          <label class="block text-sm font-semibold text-gray-700 mb-1">
+            Full Name <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="text"
+            name="delivery_name"
+            value="{{ cust.name }}"
+            required
+            placeholder="Enter your full name"
+            class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent text-sm">
+        </div>
+
+        <!-- Phone Number -->
+        <div class="mb-4">
+          <label class="block text-sm font-semibold text-gray-700 mb-1">
+            Phone Number <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="tel"
+            name="delivery_phone"
+            value="{{ cust.phone or '' }}"
+            required
+            placeholder="e.g. 9876543210"
+            pattern="[0-9+\-\s]{7,15}"
+            class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent text-sm">
+        </div>
+
+        <!-- Delivery Address -->
+        <div class="mb-5">
+          <label class="block text-sm font-semibold text-gray-700 mb-1">
+            Delivery Address <span class="text-red-500">*</span>
+          </label>
+          <textarea
+            name="delivery_address"
+            required
+            rows="3"
+            placeholder="House/Flat No., Street, City, State, PIN"
+            class="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-transparent text-sm resize-none">{{ cust.address or '' }}</textarea>
+        </div>
+
+        <!-- Payment Method -->
+        <h3 class="font-bold text-gray-800 mb-4 flex items-center gap-2">
+          <span class="w-7 h-7 bg-indigo-100 text-indigo-600 rounded-full flex items-center justify-center text-sm font-bold">2</span>
+          Payment Method
+        </h3>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+          <!-- Cash on Delivery -->
+          <label class="payment-option flex items-center gap-3 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-indigo-400 transition-all has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+            <input type="radio" name="payment_method" value="Cash on Delivery" checked
+                   class="accent-indigo-600 w-4 h-4 mt-0.5">
+            <div>
+              <div class="font-semibold text-gray-800 text-sm flex items-center gap-1.5">
+                <span class="text-xl">💵</span> Cash on Delivery
+              </div>
+              <div class="text-xs text-gray-500 mt-0.5">Pay when your order arrives</div>
+            </div>
+          </label>
+
+          <!-- Online Payment -->
+          <label class="payment-option flex items-center gap-3 p-4 border-2 border-gray-200 rounded-xl cursor-pointer hover:border-indigo-400 transition-all has-[:checked]:border-indigo-500 has-[:checked]:bg-indigo-50">
+            <input type="radio" name="payment_method" value="Online Payment"
+                   class="accent-indigo-600 w-4 h-4 mt-0.5">
+            <div>
+              <div class="font-semibold text-gray-800 text-sm flex items-center gap-1.5">
+                <span class="text-xl">💳</span> Online Payment
+              </div>
+              <div class="text-xs text-gray-500 mt-0.5">UPI / Net Banking / Card</div>
+            </div>
+          </label>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit"
+                class="btn-primary w-full py-3.5 text-base font-semibold flex items-center justify-center gap-2">
+          <i class="fa fa-lock mr-1"></i>
+          Place Order &nbsp;·&nbsp; ₹{{ net }}
+        </button>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Order Summary ──────────────────────────────────────────────────── -->
+  <div class="space-y-4">
+    <div class="card p-5">
+      <h3 class="font-bold text-gray-800 mb-4">Order Summary</h3>
+
+      <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+        {% for item in cart %}
+        <div class="flex items-start gap-3 py-2 border-b border-gray-100 last:border-0">
+          <div class="w-9 h-9 bg-indigo-50 rounded-lg flex items-center justify-center text-base flex-shrink-0">📦</div>
+          <div class="flex-1 min-w-0">
+            <p class="font-medium text-gray-800 text-sm truncate">{{ item.name }}</p>
+            <p class="text-xs text-gray-400">₹{{ item.price }} × {{ item.qty }}</p>
+          </div>
+          <p class="font-bold text-gray-900 text-sm whitespace-nowrap">₹{{ (item.price * item.qty) | round(2) }}</p>
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="mt-4 space-y-2 text-sm">
+        <div class="flex justify-between text-gray-600">
+          <span>Subtotal</span>
+          <span>₹{{ total | round(2) }}</span>
+        </div>
+        <div class="flex justify-between text-green-600 font-semibold">
+          <span>Discount (5%)</span>
+          <span>– ₹{{ discount }}</span>
+        </div>
+        <div class="flex justify-between font-bold text-gray-900 text-base border-t border-gray-200 pt-2 mt-2">
+          <span>Net Payable</span>
+          <span class="text-indigo-600">₹{{ net }}</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Secure badge -->
+    <div class="card p-4 text-center text-xs text-gray-400">
+      <i class="fa fa-shield-alt text-green-500 text-base mb-1 block"></i>
+      Secure Checkout &nbsp;·&nbsp; 5% discount applied<br>
+      <span class="mt-1 inline-block">A confirmation email will be sent to<br>
+        <strong class="text-gray-600">{{ session.email }}</strong>
+      </span>
+    </div>
+
+    <a href="{{ url_for('cart') }}"
+       class="block text-center text-sm text-indigo-600 hover:underline py-1">
+      ← Back to Cart
+    </a>
+  </div>
+
+</div>
+{% endblock %}

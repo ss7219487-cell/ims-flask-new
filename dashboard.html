@@ -1,0 +1,123 @@
+{% extends "admin/base_admin.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Welcome back, Admin 👋 Here's what's happening today.{% endblock %}
+
+{% block content %}
+<!-- Stat Cards -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+  {% set cards = [
+    ('Employees', stats.employees, 'fa-users', '#6366F1', '#EEF2FF'),
+    ('Suppliers',  stats.suppliers,  'fa-truck',  '#0EA5E9', '#E0F2FE'),
+    ('Categories', stats.categories, 'fa-tags',   '#8B5CF6', '#F3E8FF'),
+    ('Products',   stats.products,   'fa-box',    '#F59E0B', '#FEF3C7'),
+  ] %}
+  {% for label, val, icon, color, bg in cards %}
+  <div class="card p-5 flex items-center gap-4">
+    <div class="w-12 h-12 rounded-xl flex items-center justify-center" style="background:{{ bg }}">
+      <i class="fa {{ icon }} text-xl" style="color:{{ color }}"></i>
+    </div>
+    <div>
+      <p class="text-2xl font-bold text-gray-800">{{ val }}</p>
+      <p class="text-xs text-gray-500 font-medium">{{ label }}</p>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Chart + Quick Info -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-5 mb-6">
+  <div class="card p-6 lg:col-span-2">
+    <div class="flex items-center justify-between mb-4">
+      <h3 class="font-bold text-gray-800">📈 Monthly Sales Revenue</h3>
+      <span class="badge badge-green">Last 6 months</span>
+    </div>
+    <canvas id="salesChart" height="100"></canvas>
+  </div>
+  <div class="card p-6 flex flex-col gap-4">
+    <h3 class="font-bold text-gray-800 mb-2">⚡ Quick Actions</h3>
+    <a href="{{ url_for('products') }}" class="flex items-center gap-3 p-3 rounded-lg bg-indigo-50 hover:bg-indigo-100 transition text-sm font-semibold text-indigo-700">
+      <i class="fa fa-plus-circle text-indigo-500"></i> Add New Product
+    </a>
+    <a href="{{ url_for('employees') }}" class="flex items-center gap-3 p-3 rounded-lg bg-sky-50 hover:bg-sky-100 transition text-sm font-semibold text-sky-700">
+      <i class="fa fa-user-plus text-sky-500"></i> Add Employee
+    </a>
+    <a href="{{ url_for('suppliers') }}" class="flex items-center gap-3 p-3 rounded-lg bg-violet-50 hover:bg-violet-100 transition text-sm font-semibold text-violet-700">
+      <i class="fa fa-truck text-violet-500"></i> Add Supplier
+    </a>
+    <a href="{{ url_for('sales') }}" class="flex items-center gap-3 p-3 rounded-lg bg-green-50 hover:bg-green-100 transition text-sm font-semibold text-green-700">
+      <i class="fa fa-list-alt text-green-500"></i> View All Orders
+    </a>
+  </div>
+</div>
+
+<!-- Recent Orders -->
+<div class="card">
+  <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+    <h3 class="font-bold text-gray-800">📋 Recent Customer Orders</h3>
+    <a href="{{ url_for('sales') }}" class="text-indigo-600 text-sm font-semibold hover:underline">View All →</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Order ID</th><th>Customer</th><th>Email</th>
+          <th>Total (₹)</th><th>Status</th><th>Date</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in recent_orders %}
+        <tr>
+          <td class="font-mono font-bold text-indigo-600">#{{ o.order_id }}</td>
+          <td class="font-semibold">{{ o.name }}</td>
+          <td class="text-gray-500">{{ o.email }}</td>
+          <td class="font-bold">₹{{ o.total }}</td>
+          <td>
+            {% if o.status == 'Delivered' %}
+              <span class="badge badge-green">{{ o.status }}</span>
+            {% elif o.status == 'Pending' %}
+              <span class="badge badge-yellow">{{ o.status }}</span>
+            {% elif o.status == 'Cancelled' %}
+              <span class="badge badge-red">{{ o.status }}</span>
+            {% else %}
+              <span class="badge badge-blue">{{ o.status }}</span>
+            {% endif %}
+          </td>
+          <td class="text-gray-500 text-xs">{{ o.order_date[:16] if o.order_date else '' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" class="text-center text-gray-400 py-8">No orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const ctx = document.getElementById('salesChart').getContext('2d');
+new Chart(ctx, {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels | safe }},
+    datasets: [{
+      label: 'Revenue (₹)',
+      data: {{ chart_values | safe }},
+      backgroundColor: 'rgba(99,102,241,.15)',
+      borderColor: '#6366F1',
+      borderWidth: 2,
+      borderRadius: 8,
+    }]
+  },
+  options: {
+    plugins: { legend: { display: false } },
+    scales: {
+      y: { beginAtZero: true, grid: { color: '#F1F5F9' },
+           ticks: { callback: v => '₹'+v } },
+      x: { grid: { display: false } }
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends "customer/base_customer.html" %}
+{% block title %}My Orders{% endblock %}
+
+{% block content %}
+<h2 class="text-xl font-bold text-gray-800 mb-6">📦 My Orders</h2>
+
+{% if orders %}
+<div class="card overflow-x-auto">
+  <table>
+    <thead>
+      <tr>
+        <th>Order ID</th><th>Items</th><th>Total</th><th>Status</th><th>Date</th><th>Details</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td class="font-mono text-indigo-600 font-bold">#{{ o.order_id }}</td>
+        <td>{{ o.item_count }} item{{ 's' if o.item_count != 1 else '' }}</td>
+        <td class="font-bold">₹{{ '%.2f' % o.total_amount }}</td>
+        <td>
+          {% set badge = {'Pending':'badge-yellow','Processing':'badge-blue','Shipped':'badge-blue',
+                          'Delivered':'badge-green','Cancelled':'badge-red'} %}
+          <span class="badge {{ badge.get(o.status,'badge-gray') }}">{{ o.status }}</span>
+        </td>
+        <td class="text-gray-500 text-xs">{{ o.order_date[:16] if o.order_date else '' }}</td>
+        <td>
+          <button onclick="viewOrder({{ o.order_id }})"
+                  class="text-indigo-600 hover:text-indigo-800 text-sm font-semibold">
+            <i class="fa fa-eye mr-1"></i> View
+          </button>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="text-center py-20 text-gray-400">
+  <div class="text-6xl mb-4">📭</div>
+  <p class="text-lg font-semibold">No orders yet</p>
+  <p class="text-sm mt-1">Your order history will appear here</p>
+  <a href="{{ url_for('shop') }}" class="inline-block mt-4 btn-primary">Start Shopping</a>
+</div>
+{% endif %}
+
+<!-- Order detail modal -->
+<div id="order-modal" class="modal-overlay hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal p-6">
+    <div class="flex items-center justify-between mb-4">
+      <h2 class="text-lg font-bold text-gray-800" id="order-modal-title">Order Details</h2>
+      <button onclick="document.getElementById('order-modal').classList.add('hidden')"
+              class="text-gray-400 hover:text-gray-600 text-xl">&times;</button>
+    </div>
+    <div id="order-modal-body" class="text-sm text-gray-700">Loading…</div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function viewOrder(oid){
+    document.getElementById('order-modal').classList.remove('hidden');
+    document.getElementById('order-modal-body').innerHTML='<p class="text-center text-gray-400 py-8">Loading…</p>';
+    fetch('/orders/'+oid)
+      .then(r=>r.json()).then(data=>{
+        const o=data.order, items=data.items;
+        let html=`
+          <div class="flex gap-4 mb-4 text-xs">
+            <div><span class="text-gray-500">Status:</span> <strong>${o.status}</strong></div>
+            <div><span class="text-gray-500">Date:</span> ${(o.order_date||'').slice(0,16)}</div>
+            <div><span class="text-gray-500">Total:</span> <strong class="text-indigo-600">₹${o.total_amount.toFixed(2)}</strong></div>
+          </div>
+          <table class="w-full text-xs">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="text-left p-2">Product</th>
+                <th class="text-right p-2">Price</th>
+                <th class="text-right p-2">Qty</th>
+                <th class="text-right p-2">Subtotal</th>
+              </tr>
+            </thead><tbody>`;
+        items.forEach(i=>{
+          html+=`<tr class="border-t"><td class="p-2">${i.product_name}</td>
+                 <td class="p-2 text-right">₹${i.price}</td>
+                 <td class="p-2 text-right">${i.qty}</td>
+                 <td class="p-2 text-right font-bold">₹${(i.price*i.qty).toFixed(2)}</td></tr>`;
+        });
+        html+='</tbody></table>';
+        document.getElementById('order-modal-body').innerHTML=html;
+        document.getElementById('order-modal-title').textContent='Order #'+oid;
+      });
+  }
+</script>
+{% endblock %}

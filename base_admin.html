@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="flex">
+  <!-- Sidebar -->
+  <aside class="sidebar fixed top-0 left-0 bg-gray-900 text-white flex flex-col z-20" style="width:240px">
+    <!-- Logo -->
+    <div class="flex items-center gap-3 px-5 py-5 border-b border-gray-800">
+      <div class="w-9 h-9 bg-indigo-600 rounded-lg flex items-center justify-center text-lg font-bold">📦</div>
+      <div>
+        <div class="font-bold text-white text-sm">IMS Pro</div>
+        <div class="text-xs text-gray-500">Management System</div>
+      </div>
+    </div>
+
+    <!-- Nav -->
+    <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+      <p class="text-xs font-bold text-gray-600 px-3 py-2 uppercase tracking-wider">Overview</p>
+      <a href="{{ url_for('dashboard') }}" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 text-sm {% if request.endpoint=='dashboard' %}active{% endif %}">
+        <i class="fa fa-chart-pie w-4 text-center"></i> Dashboard
+      </a>
+
+      <p class="text-xs font-bold text-gray-600 px-3 pt-4 pb-2 uppercase tracking-wider">Management</p>
+      <a href="{{ url_for('employees') }}" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 text-sm {% if request.endpoint=='employees' %}active{% endif %}">
+        <i class="fa fa-users w-4 text-center"></i> Employees
+      </a>
+      <a href="{{ url_for('suppliers') }}" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 text-sm {% if request.endpoint=='suppliers' %}active{% endif %}">
+        <i class="fa fa-truck w-4 text-center"></i> Suppliers
+      </a>
+      <a href="{{ url_for('categories') }}" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 text-sm {% if request.endpoint=='categories' %}active{% endif %}">
+        <i class="fa fa-tags w-4 text-center"></i> Categories
+      </a>
+      <a href="{{ url_for('products') }}" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 text-sm {% if request.endpoint=='products' %}active{% endif %}">
+        <i class="fa fa-box w-4 text-center"></i> Products
+      </a>
+
+      <p class="text-xs font-bold text-gray-600 px-3 pt-4 pb-2 uppercase tracking-wider">Commerce</p>
+      <a href="{{ url_for('sales') }}" class="nav-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 text-sm {% if request.endpoint=='sales' %}active{% endif %}">
+        <i class="fa fa-credit-card w-4 text-center"></i> Sales & Orders
+      </a>
+    </nav>
+
+    <!-- User card -->
+    <div class="border-t border-gray-800 p-4 flex items-center gap-3">
+      <div class="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center font-bold text-sm">A</div>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm font-semibold text-white truncate">Admin User</div>
+        <div class="text-xs text-gray-500">Super Admin</div>
+      </div>
+      <a href="{{ url_for('logout') }}" class="text-red-400 hover:text-red-300 text-sm" title="Logout">
+        <i class="fa fa-power-off"></i>
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main content -->
+  <div class="main-content flex-1" style="margin-left:240px">
+    <!-- Topbar -->
+    <header class="bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between sticky top-0 z-10">
+      <div>
+        <h1 class="font-bold text-gray-800 text-lg">{% block page_title %}{% endblock %}</h1>
+        <p class="text-xs text-gray-500">{% block page_sub %}{% endblock %}</p>
+      </div>
+      <div class="flex items-center gap-4 text-sm text-gray-500">
+        <i class="fa fa-circle text-green-500 text-xs"></i> Admin
+        <span id="clock" class="font-mono"></span>
+      </div>
+    </header>
+
+    <!-- Page content -->
+    <main class="p-6">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<script>
+  function tick(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString(); }
+  tick(); setInterval(tick, 1000);
+</script>
+{% endblock %}

@@ -1,0 +1,68 @@
+{% extends "customer/base_customer.html" %}
+{% block title %}Your Cart{% endblock %}
+
+{% block content %}
+<h2 class="text-xl font-bold text-gray-800 mb-6">🛒 Your Cart</h2>
+
+{% if cart %}
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+  <!-- Cart items -->
+  <div class="lg:col-span-2 space-y-3">
+    {% for item in cart %}
+    <div class="card p-4 flex items-center gap-4">
+      <div class="w-12 h-12 bg-indigo-50 rounded-lg flex items-center justify-center text-2xl flex-shrink-0">📦</div>
+      <div class="flex-1 min-w-0">
+        <h4 class="font-semibold text-gray-800 truncate">{{ item.name }}</h4>
+        <p class="text-sm text-gray-500">₹{{ item.price }} each</p>
+      </div>
+      <!-- Qty update -->
+      <form method="POST" action="{{ url_for('cart_update') }}" class="flex items-center gap-2">
+        <input type="hidden" name="pid" value="{{ item.pid }}">
+        <input type="number" name="qty" value="{{ item.qty }}" min="1" max="{{ item.max_qty }}"
+               class="w-16 text-center text-sm"
+               onchange="this.form.submit()">
+      </form>
+      <p class="font-bold text-gray-900 w-20 text-right">₹{{ (item.price * item.qty) | round(2) }}</p>
+      <form method="POST" action="{{ url_for('cart_remove', pid=item.pid) }}">
+        <button type="submit" class="text-red-400 hover:text-red-600 ml-2">
+          <i class="fa fa-trash"></i>
+        </button>
+      </form>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Order summary -->
+  <div class="card p-6 h-fit">
+    <h3 class="font-bold text-gray-800 mb-4">Order Summary</h3>
+    <div class="space-y-3 text-sm">
+      <div class="flex justify-between text-gray-600">
+        <span>Subtotal</span>
+        <span>₹{{ total | round(2) }}</span>
+      </div>
+      <div class="flex justify-between text-green-600 font-semibold">
+        <span>Discount (5%)</span>
+        <span>– ₹{{ discount }}</span>
+      </div>
+      <div class="border-t border-gray-200 pt-3 flex justify-between font-bold text-gray-900 text-base">
+        <span>Net Payable</span>
+        <span>₹{{ net }}</span>
+      </div>
+    </div>
+    <a href="{{ url_for('checkout') }}" class="btn-primary w-full text-center py-3 mt-5 text-base block text-center">
+      <i class="fa fa-arrow-right mr-2"></i> Proceed to Checkout
+    </a>
+    <a href="{{ url_for('shop') }}" class="block text-center text-indigo-600 text-sm mt-3 hover:underline">
+      ← Continue Shopping
+    </a>
+  </div>
+</div>
+{% else %}
+<div class="text-center py-20 text-gray-400">
+  <div class="text-6xl mb-4">🛒</div>
+  <p class="text-lg font-semibold">Your cart is empty</p>
+  <p class="text-sm mt-1">Add some products from the shop</p>
+  <a href="{{ url_for('shop') }}" class="inline-block mt-4 btn-primary">Browse Shop</a>
+</div>
+{% endif %}
+{% endblock %}
